@@ -395,7 +395,7 @@
         </div>
 
         <div class="video-wrapper" id="videoWrapper">
-          <video id="resultVideo" controls playsinline preload="metadata">
+          <video id="resultVideo" controls controlsList="nodownload" playsinline preload="metadata">
             <source id="mp4Source" src="#" type="video/mp4" />
           </video>
           <button class="embed-download-btn" id="embedDownloadBtn" type="button">Tải xuống</button>
@@ -523,7 +523,7 @@
       loginErr.textContent = 'Đang kết nối máy chủ kiểm tra SĐT...';
 
       try {
-        const res = await fetch(`${API_BASE_URL}/api/user?phone=${encodeURIComponent(phone)}`);
+        const res = await fetch(`${API_BASE_URL}/api/user?phone=${encodeURIComponent(phone)}&_t=${Date.now()}`);
         const data = await res.json();
 
         if (!data.ok) {
@@ -795,30 +795,17 @@
     durationSlider.addEventListener('input', (e) => updateDuration(e.target.value));
     durationTicks.forEach(t => t.addEventListener('click', () => updateDuration(t.dataset.index)));
 
-    // ===== 6. KẾT QUẢ MP4 & TẢI XUỐNG =====
-    async function triggerMp4Download(mp4Url, btnEl) {
-      if (!mp4Url || mp4Url === '#') return;
+    // ===== 6. KẾT QUẢ MP4 & TẢI XUỐNG TRỰC TIẾP QUA SERVER.PY =====
+    function triggerMp4Download(mp4Url, btnEl) {
+      if (!mp4Url || mp4Url === '#' || !account.phone) return;
       const oldText = btnEl.textContent;
       btnEl.disabled = true;
       btnEl.textContent = '⏳ Đang tải...';
-      try {
-        const res = await fetch(mp4Url);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const blob = await res.blob();
-        const blobUrl = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = blobUrl;
-        a.download = `flow_720p_${account.phone || 'video'}_${Date.now()}.mp4`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
-      } catch (e) {
-        window.open(mp4Url, '_blank', 'noopener');
-      } finally {
+      window.location.href = `${API_BASE_URL}/api/download?phone=${encodeURIComponent(account.phone)}&_t=${Date.now()}`;
+      setTimeout(() => {
         btnEl.disabled = false;
         btnEl.textContent = oldText;
-      }
+      }, 2500);
     }
 
     embedDownloadBtn.addEventListener('click', () => triggerMp4Download(account.result_url, embedDownloadBtn));
