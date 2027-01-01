@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flow Studio - Tạo Video AI (720p)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-main: #0b0c10;
+      --bg-surface: #14161f;
+      --bg-elevated: #1c1f2b;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-active: rgba(138, 180, 248, 0.55);
+      --text-primary: #f1f3f4;
+      --text-secondary: #9aa0a6;
+      --accent: #8ab4f8;
+      --accent-glow: linear-gradient(135deg, #4285f4, #9b72cb);
+      --danger: #f28b82;
+      --warning: #fdd663;
+      --success: #81c995;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-pill: 999px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-main);
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(66, 133, 244, 0.08), transparent 35%),
+        radial-gradient(circle at 85% 90%, rgba(155, 114, 203, 0.08), transparent 35%);
+      color: var(--text-primary);
+      min-height: 100vh;
+    }
+
+    .login-overlay {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(7, 8, 12, 0.92); backdrop-filter: blur(12px);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .login-overlay.hidden { display: none; }
+    .login-card {
+      width: 100%; max-width: 400px; background: var(--bg-surface);
+      border: 1px solid var(--border); border-radius: var(--radius-lg);
+      padding: 28px; text-align: center; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+    .login-card h2 { font-size: 20px; margin: 12px 0 6px; }
+    .login-card p { font-size: 13px; color: var(--text-secondary); margin-bottom: 20px; }
+    .login-input {
+      width: 100%; padding: 12px 16px; border-radius: var(--radius-md);
+      border: 1px solid var(--border); background: var(--bg-elevated);
+      color: #fff; font-size: 15px; outline: none; margin-bottom: 12px;
+    }
+    .login-input:focus { border-color: var(--accent); }
+    .login-btn {
+      width: 100%; padding: 12px; border: none; border-radius: var(--radius-pill);
+      background: var(--accent-glow); color: #fff; font-size: 14px; font-weight: 600;
+      cursor: pointer;
+    }
+    .login-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .login-err { margin-top: 12px; font-size: 12.5px; color: var(--danger); min-height: 18px; }
+
+    header {
+      position: sticky; top: 0; z-index: 50;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 28px; background: rgba(11, 12, 16, 0.85);
+      backdrop-filter: blur(14px); border-bottom: 1px solid var(--border);
+      gap: 12px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 600; }
+    .brand-icon {
+      width: 32px; height: 32px; border-radius: 10px; background: var(--accent-glow);
+      display: grid; place-items: center; font-weight: 700; color: #fff; font-size: 15px;
+    }
+    .quality-badge {
+      font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: var(--radius-pill);
+      background: rgba(253, 214, 99, 0.14); border: 1px solid rgba(253, 214, 99, 0.35);
+      color: var(--warning);
+    }
+
+    .account-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 13px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-secondary);
+    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    .status-pill.busy { color: var(--warning); border-color: rgba(253, 214, 99, 0.35); background: rgba(253, 214, 99, 0.1); }
+    .status-pill.busy .status-dot { animation: pulse 1.2s infinite; }
+    .status-pill.completed { color: var(--success); border-color: rgba(129, 201, 149, 0.35); background: rgba(129, 201, 149, 0.1); }
+    .status-pill.failed { color: var(--danger); border-color: rgba(242, 139, 130, 0.35); background: rgba(242, 139, 130, 0.1); }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+    .credit-pill {
+      display: flex; align-items: center; gap: 6px; padding: 7px 14px;
+      border-radius: var(--radius-pill); background: rgba(138, 180, 248, 0.1);
+      border: 1px solid rgba(138, 180, 248, 0.25); color: var(--accent); font-size: 13px; font-weight: 600;
+    }
+    .phone-pill {
+      display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 8px;
+      border-radius: var(--radius-pill); background: var(--bg-surface);
+      border: 1px solid var(--border); font-size: 13px; font-weight: 500; cursor: pointer;
+    }
+    .avatar { width: 24px; height: 24px; border-radius: 50%; background: var(--bg-elevated); display: grid; place-items: center; font-size: 12px; }
+
+    main {
+      width: 100%; max-width: 960px; margin: 0 auto;
+      padding: 24px 20px 60px; display: flex; flex-direction: column; gap: 18px;
+    }
+
+    .live-status-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 13px 18px; border-radius: var(--radius-md);
+      background: var(--bg-surface); border: 1px solid var(--border);
+      font-size: 13.5px; line-height: 1.5;
+    }
+    .live-status-bar.busy { background: rgba(253, 214, 99, 0.08); border-color: rgba(253, 214, 99, 0.35); color: var(--warning); }
+    .live-status-bar.completed { background: rgba(129, 201, 149, 0.08); border-color: rgba(129, 201, 149, 0.35); color: var(--success); }
+    .live-status-bar.failed { background: rgba(242, 139, 130, 0.1); border-color: rgba(242, 139, 130, 0.4); color: var(--danger); }
+    .live-sync-time { font-size: 11.5px; color: var(--text-secondary); white-space: nowrap; }
+
+    .card {
+      background: var(--bg-surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 22px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; flex-wrap: wrap; gap: 8px; }
+    .section-title { font-size: 14px; font-weight: 600; }
+    .section-hint { font-size: 12px; color: var(--text-secondary); }
+
+    .upload-zone {
+      border: 1.5px dashed rgba(255, 255, 255, 0.16); border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.02); padding: 22px; text-align: center;
+      cursor: pointer; transition: all 0.2s ease;
+    }
+    .upload-zone:hover, .upload-zone.dragover { border-color: var(--accent); background: rgba(138, 180, 248, 0.06); }
+    .upload-zone.disabled { opacity: 0.4; pointer-events: none; }
+    .upload-icon { font-size: 26px; margin-bottom: 6px; color: var(--accent); }
+    .upload-text { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+    .upload-sub { font-size: 12px; color: var(--text-secondary); }
+
+    .media-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
+    .media-item {
+      position: relative; aspect-ratio: 16 / 10; border-radius: 12px;
+      overflow: hidden; background: var(--bg-elevated); border: 1px solid var(--border);
+    }
+    .media-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .media-badge {
+      position: absolute; left: 8px; bottom: 8px; font-size: 11px; font-weight: 600;
+      padding: 3px 8px; border-radius: 6px; background: rgba(0, 0, 0, 0.72); color: #fff;
+    }
+    .media-remove {
+      position: absolute; top: 8px; right: 8px; width: 26px; height: 26px;
+      border-radius: 50%; border: none; background: rgba(0, 0, 0, 0.72);
+      color: #fff; font-size: 15px; cursor: pointer; display: grid; place-items: center;
+    }
+    .media-remove:hover { background: #ea4335; }
+    .error-msg { margin-top: 10px; font-size: 12.5px; color: var(--danger); min-height: 18px; }
+
+    .duration-wrapper {
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 16px 18px; margin-top: 18px;
+    }
+    .duration-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap; }
+    .duration-value {
+      font-size: 13px; font-weight: 600; color: var(--accent);
+      background: rgba(138, 180, 248, 0.12); padding: 4px 10px; border-radius: var(--radius-pill);
+    }
+    input[type="range"] {
+      -webkit-appearance: none; appearance: none; width: 100%; height: 6px;
+      border-radius: 999px; background: rgba(255, 255, 255, 0.14); outline: none; cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 18px; height: 18px;
+      border-radius: 50%; background: var(--accent); border: 3px solid var(--bg-surface); cursor: pointer;
+    }
+    .duration-ticks { display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; color: var(--text-secondary); }
+    .duration-ticks span { cursor: pointer; padding: 2px 4px; }
+    .duration-ticks span.active { color: var(--text-primary); font-weight: 600; }
+
+    .resolution-note {
+      margin-top: 12px; padding: 9px 13px; border-radius: 10px;
+      background: rgba(138, 180, 248, 0.08); border: 1px solid rgba(138, 180, 248, 0.25);
+      color: var(--accent); font-size: 12.5px;
+    }
+
+    .prompt-box {
+      margin-top: 18px; background: var(--bg-elevated); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 14px; transition: border-color 0.2s;
+    }
+    .prompt-box:focus-within { border-color: var(--border-active); }
+    .prompt-box.over-limit { border-color: var(--danger); }
+    textarea {
+      width: 100%; min-height: 105px; background: transparent; border: none;
+      outline: none; resize: vertical; color: var(--text-primary);
+      font-family: inherit; font-size: 14.5px; line-height: 1.55;
+    }
+    .prompt-footer {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+      gap: 12px; flex-wrap: wrap;
+    }
+    .prompt-left-meta { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .char-counter {
+      font-size: 12px; font-weight: 600; color: var(--text-secondary);
+      padding: 3px 9px; border-radius: var(--radius-pill); background: rgba(255, 255, 255, 0.05);
+    }
+    .char-counter.over-limit { color: var(--danger); background: rgba(242, 139, 130, 0.14); }
+    .prompt-meta { font-size: 12.5px; color: var(--text-secondary); }
+
+    .btn-generate {
+      border: none; border-radius: var(--radius-pill); padding: 10px 24px;
+      font-size: 14px; font-weight: 600; color: #fff; background: var(--accent-glow);
+      cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+    }
+    .btn-generate:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .result-stage {
+      position: relative; width: 100%; aspect-ratio: 16 / 9; background: #090a0e;
+      border-radius: var(--radius-md); border: 1px solid var(--border);
+      overflow: hidden; display: flex; align-items: center; justify-content: center;
+    }
+    .loading-overlay { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 20px; }
+    .spinner {
+      width: 38px; height: 38px; border-radius: 50%;
+      border: 3px solid rgba(138, 180, 248, 0.18); border-top-color: var(--accent);
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-text { font-size: 15px; font-weight: 500; color: var(--text-primary); }
+    .loading-sub { font-size: 12.5px; color: var(--text-secondary); max-width: 420px; }
+
+    .video-wrapper { position: relative; width: 100%; height: 100%; display: none; background: #000; }
+    .video-wrapper.active { display: block; }
+    .video-wrapper video { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .embed-download-btn {
+      position: absolute; top: 12px; right: 12px; z-index: 6;
+      padding: 8px 15px; border: none; border-radius: var(--radius-pill);
+      background: var(--success); color: #0b0c10; font-size: 13px; font-weight: 700;
+      cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .embed-download-btn:hover { filter: brightness(1.08); }
+    .embed-download-btn:disabled { opacity: 0.65; cursor: wait; }
+
+    .play-overlay-btn {
+      position: absolute; inset: 0; margin: auto; width: 68px; height: 68px;
+      border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(15, 17, 25, 0.72); color: #fff; cursor: pointer;
+      display: grid; place-items: center; transition: opacity 0.2s;
+    }
+    .play-overlay-btn.hidden { opacity: 0; pointer-events: none; }
+    .play-triangle {
+      width: 0; height: 0; margin-left: 4px; border-style: solid;
+      border-width: 12px 0 12px 20px; border-color: transparent transparent transparent #fff;
+    }
+
+    .expire-warning {
+      margin-top: 12px; padding: 10px 14px; border-radius: 10px;
+      background: rgba(253, 214, 99, 0.1); border: 1px solid rgba(253, 214, 99, 0.3);
+      color: var(--warning); font-size: 13px; display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .expire-warning.show { display: flex; }
+    .download-link {
+      color: #0b0c10; background: var(--warning); padding: 7px 15px;
+      border-radius: var(--radius-pill); text-decoration: none; font-weight: 700; font-size: 12.5px;
+      border: none; cursor: pointer;
+    }
+
+    @media (max-width: 640px) {
+      header { padding: 12px 16px; }
+      .media-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- MODAL ĐĂNG NHẬP SĐT -->
+  <div class="login-overlay" id="loginOverlay">
+    <div class="login-card">
+      <div class="brand-icon" style="margin: 0 auto;">F</div>
+      <h2>Đăng nhập Flow Studio</h2>
+      <p>Nhập số điện thoại để kiểm tra Credit và tạo video AI (đầu ra 720p).</p>
+      <input type="tel" class="login-input" id="loginPhoneInput" placeholder="Ví dụ: 0912345678" />
+      <button class="login-btn" id="loginBtn" type="button">Tiếp tục</button>
+      <div class="login-err" id="loginErr"></div>
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon">F</div>
+      <span>Flow</span>
+      <span class="quality-badge">Đầu ra 720p</span>
+    </div>
+    <div class="account-bar">
+      <div class="status-pill" id="accountStatusBadge">
+        <span class="status-dot"></span>
+        <span id="accountStatusText">Chưa đăng nhập</span>
+      </div>
+      <div class="credit-pill">
+        <span>⚡</span>
+        <span id="userCredit">0</span>
+        <span>Credit</span>
+      </div>
+      <div class="phone-pill" id="switchPhoneBtn" title="Nhấn để đổi SĐT">
+        <div class="avatar">👤</div>
+        <span id="userPhone">---</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- WORKSPACE -->
+  <main>
+    <div class="live-status-bar" id="liveStatusBar">
+      <span id="liveStatusMessage">Đang chờ đăng nhập...</span>
+      <span class="live-sync-time" id="liveSyncTime"></span>
+    </div>
+
+    <section class="card">
+      <div class="section-header">
+        <div class="section-title">1. Tải lên ảnh tham chiếu</div>
+        <div class="section-hint" id="mediaCounter">0/3 Ảnh (&lt;20MB/ảnh)</div>
+      </div>
+
+      <div class="upload-zone" id="uploadZone">
+        <input type="file" id="fileInput" accept="image/*" multiple hidden />
+        <div class="upload-icon">⬆</div>
+        <div class="upload-text">Nhấn hoặc kéo thả ảnh vào đây</div>
+        <div class="upload-sub">
+          Chỉ chấp nhận <strong>tối đa 3 ảnh</strong>, mỗi ảnh <strong>nhỏ hơn 20MB</strong> (JPG, PNG, WEBP...)
+        </div>
+      </div>
+
+      <div class="error-msg" id="errorMsg"></div>
+      <div class="media-grid" id="mediaGrid"></div>
+
+      <div class="duration-wrapper">
+        <div class="duration-top">
+          <span class="section-title">2. Thời lượng video (15s = 60 Credit)</span>
+          <span class="duration-value" id="durationDisplay">15s • 60 Credit</span>
+        </div>
+        <input type="range" id="durationSlider" min="0" max="4" step="1" value="4" />
+        <div class="duration-ticks" id="durationTicks">
+          <span data-index="0">6s (24đ)</span>
+          <span data-index="1">8s (32đ)</span>
+          <span data-index="2">10s (40đ)</span>
+          <span data-index="3">12s (48đ)</span>
+          <span data-index="4" class="active">15s (60đ)</span>
+        </div>
+        <div class="resolution-note">
+          ℹ️ <strong>Lưu ý chất lượng:</strong> Video đầu ra có độ phân giải tiêu chuẩn <strong>720p (HD)</strong>.
+        </div>
+      </div>
+
+      <div class="prompt-box" id="promptBox">
+        <textarea id="promptInput" placeholder="Nhập mô tả video của bạn (tối đa 2700 ký tự)..."></textarea>
+        <div class="prompt-footer">
+          <div class="prompt-left-meta">
+            <span class="char-counter" id="charCounter">0 / 2700</span>
+            <span class="prompt-meta" id="promptStatus">Sẵn sàng</span>
+          </div>
+          <button class="btn-generate" id="generateBtn" type="button">
+            <span>✦</span> Tạo video 720p
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-header">
+        <div class="section-title">3. Kết quả video (720p)</div>
+        <div class="section-hint" id="resultStatus">Đang chờ URL MP4 (720p)...</div>
+      </div>
+
+      <div class="result-stage">
+        <div class="loading-overlay" id="loadingOverlay">
+          <div class="spinner" id="loadingSpinner"></div>
+          <div class="loading-text" id="loadingText">Loading...</div>
+          <div class="loading-sub" id="loadingSub">Chưa có video kết quả (đầu ra 720p)</div>
+        </div>
+
+        <div class="video-wrapper" id="videoWrapper">
+          <video id="resultVideo" controls playsinline preload="metadata">
+            <source id="mp4Source" src="#" type="video/mp4" />
+          </video>
+          <button class="embed-download-btn" id="embedDownloadBtn" type="button">⬇ Tải xuống (720p)</button>
+          <button class="play-overlay-btn" id="customPlayBtn" type="button" aria-label="Phát video">
+            <span class="play-triangle"></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="expire-warning" id="expireWarning">
+        <span>⚠️ <strong>Lưu ý:</strong> Video 720p chỉ tồn tại trong 30 phút, hãy tải ngay!</span>
+        <button class="download-link" id="downloadMp4Btn" type="button">⬇ Tải MP4 ngay</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const API_BASE_URL = 'https://api.phim3m.top';
+    const TMPFILES_ENDPOINT = 'https://tmpfiles.org/api/v1/upload';
+    const POLL_INTERVAL_MS = 3000;
+
+    const MAX_PROMPT_LENGTH = 2700;
+    const MAX_IMAGE_SIZE_BYTES = 20 * 1024 * 1024; // 20MB
+    const MAX_TOTAL_IMAGES = 3;
+    const DURATION_STEPS = [6, 8, 10, 12, 15];
+    const CREDIT_PER_SECOND = 4;
+    const BUSY_STATUSES = ['DOWNLOADING', 'QUEUED', 'PROCESSING'];
+
+    let account = {
+      phone: '',
+      credit: 0,
+      status: 'IDLE',
+      result_url: '#',
+      error_msg: '',
+      active_workers: 0,
+      max_workers: 3,
+      is_full_slot: false,
+      total_queued: 0,
+      queue_position: 0,
+      loggedIn: false,
+      connectionLost: false
+    };
+
+    let uploadedFiles = [];
+    let selectedDuration = 15;
+    let isUploadingClient = false;
+    let pollTimer = null;
+
+    const loginOverlay = document.getElementById('loginOverlay');
+    const loginPhoneInput = document.getElementById('loginPhoneInput');
+    const loginBtn = document.getElementById('loginBtn');
+    const loginErr = document.getElementById('loginErr');
+
+    const userPhoneEl = document.getElementById('userPhone');
+    const switchPhoneBtn = document.getElementById('switchPhoneBtn');
+    const userCreditEl = document.getElementById('userCredit');
+    const accountStatusBadge = document.getElementById('accountStatusBadge');
+    const accountStatusText = document.getElementById('accountStatusText');
+    const liveStatusBar = document.getElementById('liveStatusBar');
+    const liveStatusMessage = document.getElementById('liveStatusMessage');
+    const liveSyncTime = document.getElementById('liveSyncTime');
+
+    const uploadZone = document.getElementById('uploadZone');
+    const fileInput = document.getElementById('fileInput');
+    const mediaGrid = document.getElementById('mediaGrid');
+    const mediaCounter = document.getElementById('mediaCounter');
+    const errorMsg = document.getElementById('errorMsg');
+    const durationSlider = document.getElementById('durationSlider');
+    const durationDisplay = document.getElementById('durationDisplay');
+    const durationTicks = document.querySelectorAll('#durationTicks span');
+    const promptBox = document.getElementById('promptBox');
+    const promptInput = document.getElementById('promptInput');
+    const charCounter = document.getElementById('charCounter');
+    const promptStatus = document.getElementById('promptStatus');
+    const generateBtn = document.getElementById('generateBtn');
+
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    const loadingSpinner = document.getElementById('loadingSpinner');
+    const loadingText = document.getElementById('loadingText');
+    const loadingSub = document.getElementById('loadingSub');
+    const videoWrapper = document.getElementById('videoWrapper');
+    const resultVideo = document.getElementById('resultVideo');
+    const mp4Source = document.getElementById('mp4Source');
+    const customPlayBtn = document.getElementById('customPlayBtn');
+    const resultStatus = document.getElementById('resultStatus');
+    const expireWarning = document.getElementById('expireWarning');
+    const embedDownloadBtn = document.getElementById('embedDownloadBtn');
+    const downloadMp4Btn = document.getElementById('downloadMp4Btn');
+
+    function getCost() { return selectedDuration * CREDIT_PER_SECOND; }
+    function nowTimeStr() { return new Date().toLocaleTimeString('vi-VN', { hour12: false }); }
+
+    function applyQueueMetrics(data) {
+      account.active_workers = Number(data.active_workers ?? account.active_workers ?? 0);
+      account.max_workers = Number(data.max_workers ?? account.max_workers ?? 3);
+      account.is_full_slot = Boolean(data.is_full_slot);
+      account.total_queued = Number(data.total_queued ?? 0);
+      account.queue_position = Number(data.queue_position ?? 0);
+    }
+
+    // ===== 1. ĐĂNG NHẬP SĐT =====
+    async function handleLogin(prefillPhone) {
+      const phone = (prefillPhone || loginPhoneInput.value).replace(/\D/g, '');
+      if (!phone) { loginErr.textContent = 'Vui lòng nhập số điện thoại.'; return; }
+
+      loginBtn.disabled = true;
+      loginErr.textContent = 'Đang kết nối máy chủ kiểm tra SĐT...';
+
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/user?phone=${encodeURIComponent(phone)}`);
+        const data = await res.json();
+
+        if (!data.ok) {
+          loginErr.textContent = data.error || 'SĐT không tồn tại trong hệ thống.';
+          loginBtn.disabled = false;
+          return;
+        }
+        if (data.credit <= 0 && !BUSY_STATUSES.includes(data.status)) {
+          loginErr.textContent = 'Tài khoản của bạn đã hết Credit (0 Credit).';
+          loginBtn.disabled = false;
+          return;
+        }
+
+        account = {
+          phone: data.phone,
+          credit: data.credit,
+          status: data.status,
+          result_url: data.result_url || '#',
+          error_msg: data.error_msg || '',
+          active_workers: Number(data.active_workers ?? 0),
+          max_workers: Number(data.max_workers ?? 3),
+          is_full_slot: Boolean(data.is_full_slot),
+          total_queued: Number(data.total_queued ?? 0),
+          queue_position: Number(data.queue_position ?? 0),
+          loggedIn: true,
+          connectionLost: false
+        };
+
+        localStorage.setItem('flow_phone', account.phone);
+        userPhoneEl.textContent = account.phone;
+        loginOverlay.classList.add('hidden');
+        loginBtn.disabled = false;
+
+        window.setVideoResult(account.result_url);
+        renderLiveStatusUI();
+
+        if (pollTimer) clearInterval(pollTimer);
+        pollTimer = setInterval(pollAccountStatus, POLL_INTERVAL_MS);
+      } catch (e) {
+        loginErr.textContent = 'Không kết nối được tới máy chủ. Vui lòng kiểm tra lại Tunnel/mạng.';
+        loginBtn.disabled = false;
+      }
+    }
+
+    loginBtn.addEventListener('click', () => handleLogin());
+    loginPhoneInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleLogin(); });
+    switchPhoneBtn.addEventListener('click', () => {
+      loginPhoneInput.value = account.phone;
+      loginErr.textContent = '';
+      loginOverlay.classList.remove('hidden');
+    });
+
+    // ===== 2. QUÉT TRẠNG THÁI LIÊN TỤC =====
+    async function pollAccountStatus() {
+      if (!account.loggedIn) return;
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/user?phone=${encodeURIComponent(account.phone)}`, { cache: 'no-store' });
+        const data = await res.json();
+        if (!data.ok) return;
+
+        const prevUrl = account.result_url;
+        account.credit = data.credit;
+        account.status = data.status;
+        account.result_url = data.result_url || '#';
+        account.error_msg = data.error_msg || '';
+        account.connectionLost = false;
+        applyQueueMetrics(data);
+
+        if (prevUrl !== account.result_url) {
+          window.setVideoResult(account.result_url);
+        }
+        liveSyncTime.textContent = `Cập nhật: ${nowTimeStr()} • Luồng: ${account.active_workers}/${account.max_workers}`;
+        renderLiveStatusUI();
+      } catch (e) {
+        account.connectionLost = true;
+        liveSyncTime.textContent = `Mất kết nối lúc ${nowTimeStr()}`;
+        renderLiveStatusUI();
+      }
+    }
+
+    // ===== 3. HIỂN THỊ TRẠNG THÁI & KHÓA/MỞ THAO TÁC =====
+    function renderLiveStatusUI() {
+      userCreditEl.textContent = account.credit.toLocaleString('vi-VN');
+
+      const cost = getCost();
+      const len = promptInput.value.length;
+      const isOverPrompt = len > MAX_PROMPT_LENGTH;
+      const isBusy = BUSY_STATUSES.includes(account.status) || isUploadingClient;
+
+      charCounter.textContent = `${len} / ${MAX_PROMPT_LENGTH}`;
+      charCounter.classList.toggle('over-limit', isOverPrompt);
+      promptBox.classList.toggle('over-limit', isOverPrompt);
+
+      accountStatusBadge.className = 'status-pill';
+      liveStatusBar.className = 'live-status-bar';
+
+      if (account.connectionLost) {
+        accountStatusBadge.classList.add('failed');
+        accountStatusText.textContent = 'Mất kết nối máy chủ';
+        liveStatusBar.classList.add('failed');
+        liveStatusMessage.textContent = '⚠️ Không thể kết nối tới máy chủ xử lý. Đang thử lại mỗi 3 giây...';
+      } else if (isUploadingClient) {
+        accountStatusBadge.classList.add('busy');
+        accountStatusText.textContent = 'Đang tải ảnh lên...';
+        liveStatusBar.classList.add('busy');
+        liveStatusMessage.textContent = '⬆️ Đang tải ảnh lên máy chủ tạm và gửi yêu cầu...';
+        loadingText.textContent = 'Loading...';
+        loadingSub.textContent = 'Đang tải ảnh đầu vào lên hệ thống...';
+      } else if (account.status === 'DOWNLOADING') {
+        accountStatusBadge.classList.add('busy');
+        accountStatusText.textContent = account.is_full_slot ? 'Đang trong hàng đợi' : 'Máy chủ đang tải ảnh';
+        liveStatusBar.classList.add('busy');
+        liveStatusMessage.textContent = account.is_full_slot
+          ? `⏳ Hệ thống đang full ${account.active_workers}/${account.max_workers} luồng — Máy chủ đang tải ảnh và đưa đơn của bạn vào hàng đợi.`
+          : '📥 Máy chủ đang tải ảnh của bạn về hàng đợi TASK.';
+        loadingText.textContent = account.is_full_slot ? 'Đang trong hàng đợi...' : 'Loading...';
+        loadingSub.textContent = account.is_full_slot
+          ? 'Các luồng đang bận, đơn của bạn sẽ tự động chạy ngay khi có luồng trống.'
+          : 'Máy chủ đang tải ảnh đầu vào...';
+      } else if (account.status === 'QUEUED') {
+        accountStatusBadge.classList.add('busy');
+        const posLabel = account.queue_position > 0 ? ` (#${account.queue_position})` : '';
+        accountStatusText.textContent = `Đang trong hàng đợi${posLabel}`;
+        liveStatusBar.classList.add('busy');
+        if (account.is_full_slot) {
+          liveStatusMessage.textContent = account.queue_position > 0
+            ? `⏳ Hệ thống đang full ${account.active_workers}/${account.max_workers} luồng — Đơn của bạn đang trong hàng đợi (vị trí #${account.queue_position}/${Math.max(account.total_queued, account.queue_position)}).`
+            : `⏳ Hệ thống đang full ${account.active_workers}/${account.max_workers} luồng — Đơn của bạn đang trong hàng đợi.`;
+        } else {
+          liveStatusMessage.textContent = '⏳ Đơn hàng của bạn đang trong hàng đợi, luồng rảnh sẽ nhận xử lý ngay.';
+        }
+        loadingText.textContent = `Đang trong hàng đợi${posLabel}...`;
+        loadingSub.textContent = account.is_full_slot
+          ? `Máy chủ đang chạy tối đa ${account.active_workers}/${account.max_workers} luồng. Vui lòng giữ nguyên trang, hệ thống sẽ tự động xử lý khi đến lượt.`
+          : 'Đang xếp hàng chờ máy chủ tiếp nhận...';
+      } else if (account.status === 'PROCESSING') {
+        accountStatusBadge.classList.add('busy');
+        accountStatusText.textContent = 'Đang tạo video...';
+        liveStatusBar.classList.add('busy');
+        liveStatusMessage.textContent = '🎬 Máy chủ đang tạo video AI 720p cho bạn. Vui lòng giữ nguyên trang.';
+        loadingText.textContent = 'Đang tạo video AI...';
+        loadingSub.textContent = 'Đang dựng video AI 720p, vui lòng chờ...';
+      } else if (account.status === 'COMPLETED') {
+        accountStatusBadge.classList.add('completed');
+        accountStatusText.textContent = 'Hoàn thành';
+        liveStatusBar.classList.add('completed');
+        liveStatusMessage.textContent = '✅ Video 720p đã hoàn thành! Bạn có thể xem/tải ngay hoặc tiếp tục tạo video mới.';
+      } else if (account.error_msg) {
+        accountStatusBadge.classList.add('failed');
+        accountStatusText.textContent = 'Sẵn sàng (đơn trước lỗi)';
+        liveStatusBar.classList.add('failed');
+        liveStatusMessage.textContent = `❌ Đơn trước thất bại (không bị trừ Credit): ${account.error_msg} — Bạn có thể sửa và gửi lại ngay.`;
+        loadingSpinner.style.display = 'none';
+        loadingText.textContent = 'Đơn trước gặp lỗi';
+        loadingSub.textContent = account.error_msg;
+      } else {
+        accountStatusText.textContent = account.is_full_slot ? 'Sẵn sàng (Full 3/3)' : 'Sẵn sàng';
+        liveStatusMessage.textContent = account.is_full_slot
+          ? `⏳ Máy chủ đang chạy full ${account.active_workers}/${account.max_workers} luồng. Bạn vẫn có thể gửi yêu cầu, đơn mới sẽ được xếp vào hàng đợi.`
+          : '● Tài khoản sẵn sàng. Tải tối đa 3 ảnh (<20MB) và nhập prompt để tạo video 720p.';
+      }
+
+      const notEnoughCredit = account.credit < cost;
+      if (!isBusy && !account.connectionLost && notEnoughCredit) {
+        liveStatusBar.className = 'live-status-bar failed';
+        liveStatusMessage.textContent = `💸 Không đủ Credit! Cần ${cost} Credit (${selectedDuration}s), bạn hiện còn ${account.credit} Credit.`;
+      }
+
+      const lockActions = !account.loggedIn || account.connectionLost || isBusy || notEnoughCredit;
+      uploadZone.classList.toggle('disabled', lockActions || uploadedFiles.length >= MAX_TOTAL_IMAGES);
+      generateBtn.disabled = lockActions || isOverPrompt;
+
+      if (isOverPrompt) {
+        promptStatus.style.color = 'var(--danger)';
+        promptStatus.textContent = `Vượt quá ${len - MAX_PROMPT_LENGTH} ký tự! Không cho phép gửi.`;
+      } else if (!isUploadingClient) {
+        promptStatus.style.color = 'var(--text-secondary)';
+        promptStatus.textContent = lockActions ? 'Đang tạm khóa gửi' : `Phí dự kiến: ${cost} Credit • Đầu ra 720p`;
+      }
+    }
+
+    promptInput.addEventListener('input', renderLiveStatusUI);
+
+    // ===== 4. UPLOAD ẢNH (CHỈ ẢNH <20MB, TỐI ĐA 3 ẢNH) =====
+    uploadZone.addEventListener('click', () => { if (!uploadZone.classList.contains('disabled')) fileInput.click(); });
+    uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+    uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+    uploadZone.addEventListener('drop', (e) => {
+      e.preventDefault(); uploadZone.classList.remove('dragover');
+      if (!uploadZone.classList.contains('disabled')) handleFiles(Array.from(e.dataTransfer.files));
+    });
+    fileInput.addEventListener('change', (e) => { handleFiles(Array.from(e.target.files)); fileInput.value = ''; });
+
+    function handleFiles(files) {
+      errorMsg.textContent = '';
+      for (const file of files) {
+        const isImage = file.type.startsWith('image/');
+        if (!isImage) {
+          errorMsg.textContent = 'Chỉ chấp nhận tệp hình ảnh (JPG, PNG, WEBP...). Không hỗ trợ video.';
+          continue;
+        }
+        if (uploadedFiles.length >= MAX_TOTAL_IMAGES) {
+          errorMsg.textContent = `Chỉ được tải tối đa ${MAX_TOTAL_IMAGES} ảnh.`;
+          break;
+        }
+        if (file.size > MAX_IMAGE_SIZE_BYTES) {
+          errorMsg.textContent = `Ảnh "${file.name}" vượt quá 20MB. Vui lòng chọn ảnh nhỏ hơn 20MB.`;
+          continue;
+        }
+        uploadedFiles.push({
+          id: Date.now() + Math.random(),
+          file,
+          type: 'image',
+          url: URL.createObjectURL(file)
+        });
+      }
+      renderMedia();
+      renderLiveStatusUI();
+    }
+
+    function renderMedia() {
+      mediaCounter.textContent = `${uploadedFiles.length}/${MAX_TOTAL_IMAGES} Ảnh (<20MB/ảnh)`;
+      mediaGrid.innerHTML = '';
+      uploadedFiles.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.className = 'media-item';
+        const sizeMB = (item.file.size / (1024 * 1024)).toFixed(1);
+        card.innerHTML = `
+          <img src="${item.url}" alt="Ảnh ${idx + 1}" />
+          <span class="media-badge">ẢNH ${idx + 1} • ${sizeMB}MB</span>
+          <button class="media-remove" type="button">×</button>
+        `;
+        card.querySelector('.media-remove').addEventListener('click', () => {
+          URL.revokeObjectURL(item.url);
+          uploadedFiles = uploadedFiles.filter(i => i.id !== item.id);
+          renderMedia();
+          renderLiveStatusUI();
+        });
+        mediaGrid.appendChild(card);
+      });
+    }
+
+    // ===== 5. THANH KÉO THỜI LƯỢNG =====
+    function updateDuration(idx) {
+      selectedDuration = DURATION_STEPS[idx];
+      durationSlider.value = idx;
+      durationDisplay.textContent = `${selectedDuration}s • ${getCost()} Credit`;
+      durationTicks.forEach((t, i) => t.classList.toggle('active', i === Number(idx)));
+      renderLiveStatusUI();
+    }
+    durationSlider.addEventListener('input', (e) => updateDuration(e.target.value));
+    durationTicks.forEach(t => t.addEventListener('click', () => updateDuration(t.dataset.index)));
+
+    // ===== 6. KẾT QUẢ MP4 & TẢI XUỐNG =====
+    async function triggerMp4Download(mp4Url, btnEl) {
+      if (!mp4Url || mp4Url === '#') return;
+      const oldText = btnEl.textContent;
+      btnEl.disabled = true;
+      btnEl.textContent = '⏳ Đang tải...';
+      try {
+        const res = await fetch(mp4Url);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = `flow_720p_${account.phone || 'video'}_${Date.now()}.mp4`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
+      } catch (e) {
+        window.open(mp4Url, '_blank', 'noopener');
+      } finally {
+        btnEl.disabled = false;
+        btnEl.textContent = oldText;
+      }
+    }
+
+    embedDownloadBtn.addEventListener('click', () => triggerMp4Download(account.result_url, embedDownloadBtn));
+    downloadMp4Btn.addEventListener('click', () => triggerMp4Download(account.result_url, downloadMp4Btn));
+
+    window.setVideoResult = function(mp4Url) {
+      const valid = mp4Url && mp4Url !== '#';
+      mp4Source.setAttribute('src', valid ? mp4Url : '#');
+      if (!valid) {
+        loadingOverlay.style.display = 'flex';
+        loadingSpinner.style.display = BUSY_STATUSES.includes(account.status) || isUploadingClient ? 'block' : 'none';
+        videoWrapper.classList.remove('active');
+        expireWarning.classList.remove('show');
+        resultStatus.textContent = 'Đang chờ URL MP4 (720p)...';
+      } else {
+        loadingOverlay.style.display = 'none';
+        videoWrapper.classList.add('active');
+        customPlayBtn.classList.remove('hidden');
+        expireWarning.classList.add('show');
+        resultStatus.textContent = 'Đã sẵn sàng phát (720p)';
+        resultVideo.load();
+      }
+    };
+
+    customPlayBtn.addEventListener('click', () => resultVideo.play());
+    resultVideo.addEventListener('play', () => customPlayBtn.classList.add('hidden'));
+    resultVideo.addEventListener('pause', () => customPlayBtn.classList.remove('hidden'));
+    resultVideo.addEventListener('ended', () => customPlayBtn.classList.remove('hidden'));
+
+    // ===== 7. UPLOAD TMPFILES & GỬI JSON VỀ SERVER.PY =====
+    async function uploadToTmpFiles(file) {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch(TMPFILES_ENDPOINT, { method: 'POST', body: fd });
+      if (!res.ok) throw new Error(`Upload tmpfiles lỗi (${res.status})`);
+      const json = await res.json();
+      if (json.status !== 'success' || !json.data?.url) throw new Error('Không nhận được link từ tmpfiles.org');
+      return json.data.url;
+    }
+
+    generateBtn.addEventListener('click', async () => {
+      const prompt = promptInput.value.trim();
+      if (!prompt) { promptStatus.style.color = 'var(--danger)'; promptStatus.textContent = 'Vui lòng nhập prompt.'; return; }
+      if (prompt.length > MAX_PROMPT_LENGTH || account.credit < getCost()) return;
+
+      isUploadingClient = true;
+      account.error_msg = '';
+      window.setVideoResult('#');
+      renderLiveStatusUI();
+
+      try {
+        const jobId = `job_${Date.now()}`;
+        promptStatus.style.color = 'var(--accent)';
+        promptStatus.textContent = uploadedFiles.length
+          ? `Đang upload đồng thời ${uploadedFiles.length} ảnh...`
+          : 'Đang chuẩn bị gửi yêu cầu...';
+
+        const filesMeta = await Promise.all(
+          uploadedFiles.map(async (item) => {
+            const url = await uploadToTmpFiles(item.file);
+            return { type: 'image', name: item.file.name, url };
+          })
+        );
+
+        promptStatus.textContent = 'Đang gửi đơn về máy chủ xử lý...';
+        const submitRes = await fetch(`${API_BASE_URL}/api/submit`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            job_id: jobId,
+            phone: account.phone,
+            duration: selectedDuration,
+            prompt: prompt,
+            files: filesMeta
+          })
+        });
+
+        const submitData = await submitRes.json();
+        if (!submitRes.ok || !submitData.ok) {
+          throw new Error(submitData.error || 'Máy chủ từ chối đơn hàng.');
+        }
+
+        account.status = 'DOWNLOADING';
+        account.result_url = '#';
+        applyQueueMetrics(submitData);
+        promptStatus.style.color = submitData.is_full_slot ? 'var(--warning)' : 'var(--success)';
+        promptStatus.textContent = submitData.message || 'Đã gửi thành công! Đang theo dõi tiến độ...';
+      } catch (err) {
+        promptStatus.style.color = 'var(--danger)';
+        promptStatus.textContent = `Lỗi: ${err.message}`;
+      } finally {
+        isUploadingClient = false;
+        renderLiveStatusUI();
+      }
+    });
+
+    const savedPhone = localStorage.getItem('flow_phone');
+    if (savedPhone) loginPhoneInput.value = savedPhone;
+    window.setVideoResult('#');
+  </script>
+</body>
+</html>
