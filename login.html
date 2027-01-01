@@ -396,7 +396,7 @@
 
       <div class="expire-warning" id="expireWarning">
         <span>⚠️ <strong>Lưu ý:</strong> Video 720p chỉ tồn tại trong 30 phút, hãy tải ngay!</span>
-        <button class="download-link" id="downloadMp4Btn" type="button">⬇ Tải MP4 ngay</button>
+        <button class="download-link" id="downloadMp4Btn" type="button">Tải xuống</button>
       </div>
     </section>
   </main>
@@ -647,7 +647,7 @@ async function pollAccountStatus() {
         accountStatusBadge.classList.add('completed');
         accountStatusText.textContent = 'Hoàn thành';
         liveStatusBar.classList.add('completed');
-        liveStatusMessage.textContent = '✅ Video 720p đã hoàn thành! Bạn có thể xem/tải ngay hoặc tiếp tục tạo video mới.';
+        liveStatusMessage.textContent = '✅ Video đã hoàn thành! Bạn có thể xem/tải ngay hoặc tiếp tục tạo video mới.';
       } else if (account.error_msg) {
         accountStatusBadge.classList.add('failed');
         accountStatusText.textContent = 'Sẵn sàng (đơn trước lỗi)';
@@ -660,7 +660,7 @@ async function pollAccountStatus() {
         accountStatusText.textContent = account.is_full_slot ? 'Sẵn sàng (Full 3/3)' : 'Sẵn sàng';
         liveStatusMessage.textContent = account.is_full_slot
           ? `⏳ Máy chủ đang chạy full ${account.active_workers}/${account.max_workers} luồng. Bạn vẫn có thể gửi yêu cầu, đơn mới sẽ được xếp vào hàng đợi.`
-          : '● Tài khoản sẵn sàng. Tải tối đa 3 ảnh (<20MB) và nhập prompt để tạo video 720p.';
+          : '● Tài khoản sẵn sàng. Tải tối đa 3 ảnh và nhập prompt để tạo video.';
       }
 
       const notEnoughCredit = account.credit < cost;
