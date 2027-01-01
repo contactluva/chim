@@ -75,19 +75,28 @@
       width: 32px; height: 32px; border-radius: 10px; background: var(--accent-glow);
       display: grid; place-items: center; font-weight: 700; color: #fff; font-size: 15px;
     }
-    .quality-badge {
-      font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: var(--radius-pill);
-      background: rgba(253, 214, 99, 0.14); border: 1px solid rgba(253, 214, 99, 0.35);
-      color: var(--warning);
-    }
 
     .account-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .account-menu { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .menu-toggle-btn {
+      display: none;
+      width: 36px; height: 36px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--bg-surface);
+      color: var(--text-primary); cursor: pointer;
+      place-items: center; transition: border-color 0.2s, background 0.2s;
+    }
+    .menu-toggle-btn:hover, .menu-toggle-btn.active {
+      border-color: var(--border-active); background: var(--bg-elevated);
+    }
+
     .status-pill {
+      margin-left: auto;
       display: inline-flex; align-items: center; gap: 7px;
       padding: 6px 13px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 600;
       border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-secondary);
+      white-space: nowrap;
     }
-    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
     .status-pill.busy { color: var(--warning); border-color: rgba(253, 214, 99, 0.35); background: rgba(253, 214, 99, 0.1); }
     .status-pill.busy .status-dot { animation: pulse 1.2s infinite; }
     .status-pill.completed { color: var(--success); border-color: rgba(129, 201, 149, 0.35); background: rgba(129, 201, 149, 0.1); }
@@ -179,12 +188,6 @@
     .duration-ticks { display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; color: var(--text-secondary); }
     .duration-ticks span { cursor: pointer; padding: 2px 4px; }
     .duration-ticks span.active { color: var(--text-primary); font-weight: 600; }
-
-    .resolution-note {
-      margin-top: 12px; padding: 9px 13px; border-radius: 10px;
-      background: rgba(138, 180, 248, 0.08); border: 1px solid rgba(138, 180, 248, 0.25);
-      color: var(--accent); font-size: 12.5px;
-    }
 
     .prompt-box {
       position: relative;
@@ -281,7 +284,44 @@
     }
 
     @media (max-width: 640px) {
-      header { padding: 12px 16px; }
+      header {
+        padding: 10px 14px;
+        flex-wrap: nowrap;
+      }
+      .status-pill {
+        margin-left: 0;
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%) scale(0.7);
+        transform-origin: center;
+      }
+      .menu-toggle-btn {
+        display: grid;
+      }
+      .account-menu {
+        display: none;
+        position: absolute;
+        top: calc(100% + 8px);
+        right: 14px;
+        min-width: 210px;
+        padding: 12px;
+        border-radius: var(--radius-md);
+        background: var(--bg-surface);
+        border: 1px solid var(--border);
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        z-index: 60;
+      }
+      .account-menu.open {
+        display: flex;
+      }
+      .account-menu .credit-pill,
+      .account-menu .phone-pill {
+        width: 100%;
+        justify-content: flex-start;
+      }
       .media-grid { grid-template-columns: 1fr 1fr; }
     }
   </style>
@@ -305,21 +345,32 @@
     <div class="brand">
       <div class="brand-icon">F</div>
       <span>Flow</span>
-      <span class="quality-badge">720p</span>
     </div>
+
+    <div class="status-pill" id="accountStatusBadge">
+      <span class="status-dot"></span>
+      <span id="accountStatusText">Chưa đăng nhập</span>
+    </div>
+
     <div class="account-bar">
-      <div class="status-pill" id="accountStatusBadge">
-        <span class="status-dot"></span>
-        <span id="accountStatusText">Chưa đăng nhập</span>
-      </div>
-      <div class="credit-pill">
-        <span>⚡</span>
-        <span id="userCredit">0</span>
-        <span>Credit</span>
-      </div>
-      <div class="phone-pill" id="switchPhoneBtn" title="Nhấn để đổi SĐT">
-        <div class="avatar">👤</div>
-        <span id="userPhone">---</span>
+      <button class="menu-toggle-btn" id="menuToggleBtn" type="button" aria-label="Menu tài khoản" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+
+      <div class="account-menu" id="accountMenu">
+        <div class="credit-pill">
+          <span>⚡</span>
+          <span id="userCredit">0</span>
+          <span>Credit</span>
+        </div>
+        <div class="phone-pill" id="switchPhoneBtn" title="Nhấn để đổi SĐT">
+          <div class="avatar">👤</div>
+          <span id="userPhone">---</span>
+        </div>
       </div>
     </div>
   </header>
@@ -449,6 +500,8 @@
     const loginBtn = document.getElementById('loginBtn');
     const loginErr = document.getElementById('loginErr');
 
+    const menuToggleBtn = document.getElementById('menuToggleBtn');
+    const accountMenu = document.getElementById('accountMenu');
     const userPhoneEl = document.getElementById('userPhone');
     const switchPhoneBtn = document.getElementById('switchPhoneBtn');
     const userCreditEl = document.getElementById('userCredit');
@@ -488,6 +541,25 @@
 
     function getCost() { return selectedDuration * CREDIT_PER_SECOND; }
     function nowTimeStr() { return new Date().toLocaleTimeString('vi-VN', { hour12: false }); }
+
+    function closeMobileMenu() {
+      accountMenu.classList.remove('open');
+      menuToggleBtn.classList.remove('active');
+      menuToggleBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    menuToggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isOpen = accountMenu.classList.toggle('open');
+      menuToggleBtn.classList.toggle('active', isOpen);
+      menuToggleBtn.setAttribute('aria-expanded', String(isOpen));
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!accountMenu.contains(e.target) && !menuToggleBtn.contains(e.target)) {
+        closeMobileMenu();
+      }
+    });
 
     function updatePromptClearBtn() {
       promptClearBtn.classList.toggle('visible', promptInput.value.length > 0);
@@ -571,6 +643,7 @@
     loginBtn.addEventListener('click', () => handleLogin());
     loginPhoneInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleLogin(); });
     switchPhoneBtn.addEventListener('click', () => {
+      closeMobileMenu();
       loginPhoneInput.value = account.phone;
       loginErr.textContent = '';
       loginOverlay.classList.remove('hidden');
