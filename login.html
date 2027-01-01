@@ -342,7 +342,7 @@
 
       <div class="duration-wrapper">
         <div class="duration-top">
-          <span class="section-title">2. Thời lượng video 720p</span>
+          <span class="section-title">2. Thời lượng video</span>
           <span class="duration-value" id="durationDisplay">15s • 60 Credit</span>
         </div>
         <input type="range" id="durationSlider" min="0" max="4" step="1" value="4" />
@@ -395,7 +395,7 @@
       </div>
 
       <div class="expire-warning" id="expireWarning">
-        <span>⚠️ <strong>Lưu ý:</strong> Video 720p chỉ tồn tại trong 30 phút, hãy tải ngay!</span>
+        <span>⚠️ <strong>Lưu ý:</strong> Video chỉ tồn tại trong 30 phút, hãy tải ngay!</span>
         <button class="download-link" id="downloadMp4Btn" type="button">Tải xuống</button>
       </div>
     </section>
@@ -640,9 +640,9 @@ async function pollAccountStatus() {
         accountStatusBadge.classList.add('busy');
         accountStatusText.textContent = 'Đang tạo video...';
         liveStatusBar.classList.add('busy');
-        liveStatusMessage.textContent = '🎬 Máy chủ đang tạo video AI 720p cho bạn. Vui lòng giữ nguyên trang.';
+        liveStatusMessage.textContent = '🎬 Máy chủ đang tạo video AI cho bạn. Vui lòng giữ nguyên trang.';
         loadingText.textContent = 'Đang tạo video AI...';
-        loadingSub.textContent = 'Đang dựng video AI 720p, vui lòng chờ...';
+        loadingSub.textContent = 'Đang dựng video AI , vui lòng chờ...';
       } else if (account.status === 'COMPLETED') {
         accountStatusBadge.classList.add('completed');
         accountStatusText.textContent = 'Hoàn thành';
