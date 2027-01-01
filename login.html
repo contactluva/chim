@@ -187,13 +187,24 @@
     }
 
     .prompt-box {
+      position: relative;
       margin-top: 18px; background: var(--bg-elevated); border: 1px solid var(--border);
       border-radius: var(--radius-md); padding: 14px; transition: border-color 0.2s;
     }
     .prompt-box:focus-within { border-color: var(--border-active); }
     .prompt-box.over-limit { border-color: var(--danger); }
+    .prompt-clear-btn {
+      position: absolute; top: 10px; right: 10px;
+      width: 26px; height: 26px; border-radius: 50%;
+      border: 1px solid var(--border); background: rgba(255, 255, 255, 0.08);
+      color: var(--text-secondary); font-size: 16px; line-height: 1;
+      cursor: pointer; display: none; place-items: center;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .prompt-clear-btn.visible { display: grid; }
+    .prompt-clear-btn:hover { background: #ea4335; border-color: #ea4335; color: #fff; }
     textarea {
-      width: 100%; min-height: 105px; background: transparent; border: none;
+      width: 100%; min-height: 105px; padding-right: 34px; background: transparent; border: none;
       outline: none; resize: vertical; color: var(--text-primary);
       font-family: inherit; font-size: 14.5px; line-height: 1.55;
     }
@@ -346,17 +357,17 @@
           <span class="duration-value" id="durationDisplay">15s • 60 Credit</span>
         </div>
         <input type="range" id="durationSlider" min="0" max="4" step="1" value="4" />
-<div class="duration-ticks" id="durationTicks">
+        <div class="duration-ticks" id="durationTicks">
           <span data-index="0">6s</span>
           <span data-index="1">8s</span>
           <span data-index="2">10s</span>
           <span data-index="3">12s</span>
           <span data-index="4" class="active">15s</span>
         </div>
-
       </div>
 
       <div class="prompt-box" id="promptBox">
+        <button class="prompt-clear-btn" id="promptClearBtn" type="button" title="Xóa toàn bộ nội dung" aria-label="Xóa toàn bộ nội dung">×</button>
         <textarea id="promptInput" placeholder="Nhập mô tả video của bạn (tối đa 2700 ký tự)..."></textarea>
         <div class="prompt-footer">
           <div class="prompt-left-meta">
@@ -457,6 +468,7 @@
     const durationTicks = document.querySelectorAll('#durationTicks span');
     const promptBox = document.getElementById('promptBox');
     const promptInput = document.getElementById('promptInput');
+    const promptClearBtn = document.getElementById('promptClearBtn');
     const charCounter = document.getElementById('charCounter');
     const promptStatus = document.getElementById('promptStatus');
     const generateBtn = document.getElementById('generateBtn');
@@ -476,6 +488,23 @@
 
     function getCost() { return selectedDuration * CREDIT_PER_SECOND; }
     function nowTimeStr() { return new Date().toLocaleTimeString('vi-VN', { hour12: false }); }
+
+    function updatePromptClearBtn() {
+      promptClearBtn.classList.toggle('visible', promptInput.value.length > 0);
+    }
+
+    function clearAllInputs() {
+      uploadedFiles.forEach(item => {
+        if (item.url) URL.revokeObjectURL(item.url);
+      });
+      uploadedFiles = [];
+      fileInput.value = '';
+      errorMsg.textContent = '';
+      renderMedia();
+
+      promptInput.value = '';
+      updatePromptClearBtn();
+    }
 
     function applyQueueMetrics(data) {
       account.active_workers = Number(data.active_workers ?? account.active_workers ?? 0);
@@ -548,38 +577,44 @@
     });
 
     // ===== 2. QUÉT TRẠNG THÁI LIÊN TỤC =====
-async function pollAccountStatus() {
-  if (!account.loggedIn) return;
-  try {
-    const res = await fetch(
-      `${API_BASE_URL}/api/user?phone=${encodeURIComponent(account.phone)}&_t=${Date.now()}`
-    );
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    if (!data.ok) return;
+    async function pollAccountStatus() {
+      if (!account.loggedIn) return;
+      try {
+        const res = await fetch(
+          `${API_BASE_URL}/api/user?phone=${encodeURIComponent(account.phone)}&_t=${Date.now()}`
+        );
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data.ok) return;
 
-    const prevUrl = account.result_url;
-    account.credit = data.credit;
-    account.status = data.status;
-    account.result_url = data.result_url || '#';
-    account.error_msg = data.error_msg || '';
-    account.connectionLost = false;
-    if (typeof applyQueueMetrics === 'function') {
-      applyQueueMetrics(data);
-    }
+        const prevStatus = account.status;
+        const prevUrl = account.result_url;
+        account.credit = data.credit;
+        account.status = data.status;
+        account.result_url = data.result_url || '#';
+        account.error_msg = data.error_msg || '';
+        account.connectionLost = false;
+        if (typeof applyQueueMetrics === 'function') {
+          applyQueueMetrics(data);
+        }
 
-    if (prevUrl !== account.result_url) {
-      window.setVideoResult(account.result_url);
+        // Vừa chuyển sang COMPLETED -> xóa sạch ảnh & prompt để sẵn sàng tạo đơn mới
+        if (prevStatus !== 'COMPLETED' && account.status === 'COMPLETED') {
+          clearAllInputs();
+        }
+
+        if (prevUrl !== account.result_url) {
+          window.setVideoResult(account.result_url);
+        }
+        liveSyncTime.textContent = `Cập nhật: ${nowTimeStr()}`;
+        renderLiveStatusUI();
+      } catch (e) {
+        console.error('Poll error:', e);
+        account.connectionLost = true;
+        liveSyncTime.textContent = `Mất kết nối lúc ${nowTimeStr()}`;
+        renderLiveStatusUI();
+      }
     }
-    liveSyncTime.textContent = `Cập nhật: ${nowTimeStr()}`;
-    renderLiveStatusUI();
-  } catch (e) {
-    console.error('Poll error:', e);
-    account.connectionLost = true;
-    liveSyncTime.textContent = `Mất kết nối lúc ${nowTimeStr()}`;
-    renderLiveStatusUI();
-  }
-}
 
     // ===== 3. HIỂN THỊ TRẠNG THÁI & KHÓA/MỞ THAO TÁC =====
     function renderLiveStatusUI() {
@@ -593,6 +628,7 @@ async function pollAccountStatus() {
       charCounter.textContent = `${len} / ${MAX_PROMPT_LENGTH}`;
       charCounter.classList.toggle('over-limit', isOverPrompt);
       promptBox.classList.toggle('over-limit', isOverPrompt);
+      updatePromptClearBtn();
 
       accountStatusBadge.className = 'status-pill';
       liveStatusBar.className = 'live-status-bar';
@@ -683,6 +719,11 @@ async function pollAccountStatus() {
     }
 
     promptInput.addEventListener('input', renderLiveStatusUI);
+    promptClearBtn.addEventListener('click', () => {
+      promptInput.value = '';
+      promptInput.focus();
+      renderLiveStatusUI();
+    });
 
     // ===== 4. UPLOAD ẢNH (CHỈ ẢNH <20MB, TỐI ĐA 3 ẢNH) =====
     uploadZone.addEventListener('click', () => { if (!uploadZone.classList.contains('disabled')) fileInput.click(); });
@@ -876,6 +917,7 @@ async function pollAccountStatus() {
 
     const savedPhone = localStorage.getItem('flow_phone');
     if (savedPhone) loginPhoneInput.value = savedPhone;
+    updatePromptClearBtn();
     window.setVideoResult('#');
   </script>
 </body>
