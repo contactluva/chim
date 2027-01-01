@@ -569,7 +569,7 @@ async function pollAccountStatus() {
     if (prevUrl !== account.result_url) {
       window.setVideoResult(account.result_url);
     }
-    liveSyncTime.textContent = `Cập nhật: ${nowTimeStr()} • Luồng: ${account.active_workers}/${account.max_workers}`;
+    liveSyncTime.textContent = `Cập nhật: ${nowTimeStr()}`;
     renderLiveStatusUI();
   } catch (e) {
     console.error('Poll error:', e);
