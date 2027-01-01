@@ -722,7 +722,7 @@ async function pollAccountStatus() {
     }
 
     function renderMedia() {
-      mediaCounter.textContent = `${uploadedFiles.length}/${MAX_TOTAL_IMAGES} Ảnh (<20MB/ảnh)`;
+      mediaCounter.textContent = `${uploadedFiles.length}/${MAX_TOTAL_IMAGES} Ảnh`;
       mediaGrid.innerHTML = '';
       uploadedFiles.forEach((item, idx) => {
         const card = document.createElement('div');
