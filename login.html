@@ -546,32 +546,38 @@
     });
 
     // ===== 2. QUÉT TRẠNG THÁI LIÊN TỤC =====
-    async function pollAccountStatus() {
-      if (!account.loggedIn) return;
-      try {
-        const res = await fetch(`${API_BASE_URL}/api/user?phone=${encodeURIComponent(account.phone)}`, { cache: 'no-store' });
-        const data = await res.json();
-        if (!data.ok) return;
+async function pollAccountStatus() {
+  if (!account.loggedIn) return;
+  try {
+    const res = await fetch(
+      `${API_BASE_URL}/api/user?phone=${encodeURIComponent(account.phone)}&_t=${Date.now()}`
+    );
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (!data.ok) return;
 
-        const prevUrl = account.result_url;
-        account.credit = data.credit;
-        account.status = data.status;
-        account.result_url = data.result_url || '#';
-        account.error_msg = data.error_msg || '';
-        account.connectionLost = false;
-        applyQueueMetrics(data);
-
-        if (prevUrl !== account.result_url) {
-          window.setVideoResult(account.result_url);
-        }
-        liveSyncTime.textContent = `Cập nhật: ${nowTimeStr()} • Luồng: ${account.active_workers}/${account.max_workers}`;
-        renderLiveStatusUI();
-      } catch (e) {
-        account.connectionLost = true;
-        liveSyncTime.textContent = `Mất kết nối lúc ${nowTimeStr()}`;
-        renderLiveStatusUI();
-      }
+    const prevUrl = account.result_url;
+    account.credit = data.credit;
+    account.status = data.status;
+    account.result_url = data.result_url || '#';
+    account.error_msg = data.error_msg || '';
+    account.connectionLost = false;
+    if (typeof applyQueueMetrics === 'function') {
+      applyQueueMetrics(data);
     }
+
+    if (prevUrl !== account.result_url) {
+      window.setVideoResult(account.result_url);
+    }
+    liveSyncTime.textContent = `Cập nhật: ${nowTimeStr()} • Luồng: ${account.active_workers}/${account.max_workers}`;
+    renderLiveStatusUI();
+  } catch (e) {
+    console.error('Poll error:', e);
+    account.connectionLost = true;
+    liveSyncTime.textContent = `Mất kết nối lúc ${nowTimeStr()}`;
+    renderLiveStatusUI();
+  }
+}
 
     // ===== 3. HIỂN THỊ TRẠNG THÁI & KHÓA/MỞ THAO TÁC =====
     function renderLiveStatusUI() {
