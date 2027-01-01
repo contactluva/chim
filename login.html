@@ -372,8 +372,8 @@
 
     <section class="card">
       <div class="section-header">
-        <div class="section-title">3. Kết quả video (720p)</div>
-        <div class="section-hint" id="resultStatus">Đang chờ URL MP4 (720p)...</div>
+        <div class="section-title">3. Kết quả video</div>
+        <div class="section-hint" id="resultStatus">Đang chờ URL MP4...</div>
       </div>
 
       <div class="result-stage">
@@ -387,7 +387,7 @@
           <video id="resultVideo" controls playsinline preload="metadata">
             <source id="mp4Source" src="#" type="video/mp4" />
           </video>
-          <button class="embed-download-btn" id="embedDownloadBtn" type="button">⬇ Tải xuống (720p)</button>
+          <button class="embed-download-btn" id="embedDownloadBtn" type="button">Tải xuống</button>
           <button class="play-overlay-btn" id="customPlayBtn" type="button" aria-label="Phát video">
             <span class="play-triangle"></span>
           </button>
@@ -678,7 +678,7 @@ async function pollAccountStatus() {
         promptStatus.textContent = `Vượt quá ${len - MAX_PROMPT_LENGTH} ký tự! Không cho phép gửi.`;
       } else if (!isUploadingClient) {
         promptStatus.style.color = 'var(--text-secondary)';
-        promptStatus.textContent = lockActions ? 'Đang tạm khóa gửi' : `Phí dự kiến: ${cost} Credit • Đầu ra 720p`;
+        promptStatus.textContent = lockActions ? 'Đang tạm khóa gửi' : `Tốn: ${cost} Credit`;
       }
     }
 
@@ -791,13 +791,13 @@ async function pollAccountStatus() {
         loadingSpinner.style.display = BUSY_STATUSES.includes(account.status) || isUploadingClient ? 'block' : 'none';
         videoWrapper.classList.remove('active');
         expireWarning.classList.remove('show');
-        resultStatus.textContent = 'Đang chờ URL MP4 (720p)...';
+        resultStatus.textContent = 'Đang chờ URL MP4...';
       } else {
         loadingOverlay.style.display = 'none';
         videoWrapper.classList.add('active');
         customPlayBtn.classList.remove('hidden');
         expireWarning.classList.add('show');
-        resultStatus.textContent = 'Đã sẵn sàng phát (720p)';
+        resultStatus.textContent = 'Đã sẵn sàng phát';
         resultVideo.load();
       }
     };
